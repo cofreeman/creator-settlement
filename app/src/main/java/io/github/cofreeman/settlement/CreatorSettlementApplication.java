@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class OnepageSettlementApplication {
+public class CreatorSettlementApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(OnepageSettlementApplication.class, args);
+        SpringApplication.run(CreatorSettlementApplication.class, args);
     }
 }

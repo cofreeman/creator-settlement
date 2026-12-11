@@ -17,9 +17,9 @@
 | `gradlew`, `gradlew.bat` | 정해진 버전의 Gradle을 불러오는 실행 스크립트 |
 | `gradle-wrapper.jar` | 실제로 Gradle을 내려받고 실행하는 프로그램 |
 | `gradle-wrapper.properties` | 사용할 Gradle 버전 지정 |
-| `OnepageSettlementApplication.java` | 앱의 시작점 (`main` 메서드) |
+| `CreatorSettlementApplication.java` | 앱의 시작점 (`main` 메서드) |
 | `application.yml` | 앱이 실행될 때 읽는 설정 |
-| `OnepageSettlementApplicationTests.java` | 앱이 정상적으로 뜨는지 확인하는 테스트 |
+| `CreatorSettlementApplicationTests.java` | 앱이 정상적으로 뜨는지 확인하는 테스트 |
 | `package-info.java` | 패키지에 대한 설명 |
 | `README.md` | 프로젝트 소개서 |
 | `docs/project-structure.md` | 프로젝트 구조 설명서 (이 문서) |
@@ -41,7 +41,7 @@
 ## 폴더와 파일
 
 ```
-onepage-settlement/
+creator-settlement/
 ├── settings.gradle.kts          # 프로젝트 이름, 모듈 목록, JDK 자동 설치 설정
 ├── build.gradle.kts             # 모든 모듈 공통 설정 (Java 25, Spring Boot BOM, 테스트)
 ├── gradle.properties            # Gradle 옵션 (병렬 빌드, 빌드 캐시)
@@ -50,9 +50,9 @@ onepage-settlement/
 ├── app/                         # 실행되는 Spring Boot 애플리케이션
 │   ├── build.gradle.kts         # 웹(webmvc), actuator, common 모듈 의존
 │   └── src/
-│       ├── main/java/.../OnepageSettlementApplication.java   # 앱 시작점(main)
+│       ├── main/java/.../CreatorSettlementApplication.java   # 앱 시작점(main)
 │       ├── main/resources/application.yml                    # 앱 설정 (가상 스레드 등)
-│       └── test/java/.../OnepageSettlementApplicationTests.java
+│       └── test/java/.../CreatorSettlementApplicationTests.java
 ├── common/                      # 여러 모듈이 함께 쓰는 공통 코드
 │   └── build.gradle.kts         # java-library 모듈
 ├── docs/                        # 설계 문서, ADR(결정 기록)

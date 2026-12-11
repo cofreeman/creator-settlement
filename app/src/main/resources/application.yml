@@ -1,6 +1,6 @@
 spring:
   application:
-    name: onepage-settlement
+    name: creator-settlement
   threads:
     virtual:
       enabled: true
