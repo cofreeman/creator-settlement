@@ -39,6 +39,7 @@
 
 ## 문서
 
+- [프로젝트 구조](docs/project-structure.md)
 - 요구사항: 작성 예정
 - ERD: 작성 예정
 - [ADR](docs/adr)

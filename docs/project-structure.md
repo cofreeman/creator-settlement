@@ -1,0 +1,106 @@
+# 프로젝트 구조
+
+- 기준: v0.1 설계 단계 (2026-12-11)
+- 모듈이 추가되거나 구조가 바뀌면 이 문서를 함께 갱신한다.
+
+## 파일별 한 줄 요약
+
+외우는 용도가 아니라 헷갈릴 때 찾아보는 참고용이다.
+
+| 파일 | 한 줄 설명 |
+|---|---|
+| `settings.gradle.kts` | 이 프로젝트에 어떤 모듈이 있는지 알려 주는 목차 |
+| `build.gradle.kts` (루트) | 모든 모듈에 공통으로 적용하는 공통 빌드 지시서 |
+| `app/build.gradle.kts` | app 모듈만의 빌드 지시서 |
+| `common/build.gradle.kts` | common 모듈만의 빌드 지시서 |
+| `gradle.properties` | Gradle 자체의 동작 옵션 (병렬 빌드, 캐시) |
+| `gradlew`, `gradlew.bat` | 정해진 버전의 Gradle을 불러오는 실행 스크립트 |
+| `gradle-wrapper.jar` | 실제로 Gradle을 내려받고 실행하는 프로그램 |
+| `gradle-wrapper.properties` | 사용할 Gradle 버전 지정 |
+| `OnepageSettlementApplication.java` | 앱의 시작점 (`main` 메서드) |
+| `application.yml` | 앱이 실행될 때 읽는 설정 |
+| `OnepageSettlementApplicationTests.java` | 앱이 정상적으로 뜨는지 확인하는 테스트 |
+| `package-info.java` | 패키지에 대한 설명 |
+| `README.md` | 프로젝트 소개서 |
+| `docs/project-structure.md` | 프로젝트 구조 설명서 (이 문서) |
+| `docs/adr/0000-template.md` | 설계 결정 기록의 양식 |
+| `.gitignore` | Git에 올리지 않을 파일 목록 |
+| `.gitattributes` | Git 저장 시 줄바꿈 규칙 |
+| `.editorconfig` | 편집기의 코드 형식 규칙 |
+
+## 문제가 생기면 볼 파일
+
+| 상황 | 볼 파일 |
+|---|---|
+| 라이브러리가 안 받아지거나 클래스를 못 찾음 | 해당 모듈의 `build.gradle.kts` |
+| 새 모듈이 인식되지 않음 | `settings.gradle.kts` |
+| 빌드 결과물이나 IDE 설정이 Git에 올라감 | `.gitignore` |
+| Gradle 버전을 바꾸고 싶음 | `./gradlew wrapper --gradle-version <버전>` |
+| 앱 설정(포트, DB 주소 등)을 바꾸고 싶음 | `app/src/main/resources/application.yml` |
+
+## 폴더와 파일
+
+```
+onepage-settlement/
+├── settings.gradle.kts          # 프로젝트 이름, 모듈 목록, JDK 자동 설치 설정
+├── build.gradle.kts             # 모든 모듈 공통 설정 (Java 25, Spring Boot BOM, 테스트)
+├── gradle.properties            # Gradle 옵션 (병렬 빌드, 빌드 캐시)
+├── gradlew, gradlew.bat         # Gradle Wrapper 실행 스크립트 (맥·리눅스 / 윈도우)
+├── gradle/wrapper/              # Wrapper 프로그램과 사용할 Gradle 버전(9.9.3)
+├── app/                         # 실행되는 Spring Boot 애플리케이션
+│   ├── build.gradle.kts         # 웹(webmvc), actuator, common 모듈 의존
+│   └── src/
+│       ├── main/java/.../OnepageSettlementApplication.java   # 앱 시작점(main)
+│       ├── main/resources/application.yml                    # 앱 설정 (가상 스레드 등)
+│       └── test/java/.../OnepageSettlementApplicationTests.java
+├── common/                      # 여러 모듈이 함께 쓰는 공통 코드
+│   └── build.gradle.kts         # java-library 모듈
+├── docs/                        # 설계 문서, ADR(결정 기록)
+├── README.md
+├── .gitignore                   # 빌드 결과, IDE 설정, 비밀값 제외
+├── .gitattributes               # 줄바꿈 방식 통일
+└── .editorconfig                # 편집기 규칙 통일
+```
+
+## 모듈과 의존 방향
+
+```
+app ──▶ common
+```
+
+- `app`은 `common`을 사용한다 (`implementation(project(":common"))`).
+- `common`은 `app`을 모른다. `common`에서 `app`의 클래스를 import하면 컴파일 에러가 난다.
+- 두 모듈이 서로를 의존하게 설정하면 Gradle이 순환 의존(Circular dependency)으로 빌드를 거부한다.
+- `common`이 `app`의 기능을 써야 할 때는 `common`에 인터페이스를 두고 `app`에서 구현한다(의존성 역전). 실행 시 Spring이 구현체 빈을 주입한다.
+- 모든 모듈의 패키지는 `io.github.cofreeman.settlement` 아래에 둔다. 실행 클래스가 이 패키지에 있어서 컴포넌트 스캔이 모든 모듈의 빈을 찾는다.
+
+## 빌드와 실행
+
+### 빌드 (`./gradlew build`)
+
+1. `gradlew`가 `gradle-wrapper.properties`에 적힌 Gradle 9.9.3을 준비한다(없으면 내려받음).
+2. Gradle이 `common`을 먼저 컴파일해 jar로 만든다.
+3. `app`을 컴파일하고, Spring Boot 플러그인이 `common` jar를 포함한 실행 jar를 만든다.
+4. 결과물: `app/build/libs/app-0.1.0-SNAPSHOT.jar` 하나
+
+### 실행 (`java -jar app-0.1.0-SNAPSHOT.jar`)
+
+- JDK 25 JVM 하나로 실행된다. Gradle은 필요 없다.
+
+### JVM 정리
+
+| 시점 | JVM | 역할 |
+|---|---|---|
+| 빌드 | Gradle JVM (17 이상) | Gradle 자체 실행 |
+| 빌드 | 툴체인 JDK 25 | 컴파일, 테스트 실행 |
+| 실행 | JDK 25 | 애플리케이션 실행 |
+
+- 운영 환경(Docker 이미지 등)에는 실행용 JRE와 jar만 둔다.
+- 개발 중 `./gradlew :app:bootRun`이나 IDE 실행은 빌드용 JVM과 앱 JVM이 함께 떠 있다.
+
+## 앞으로 추가될 모듈 (예정)
+
+| 시점 | 모듈 |
+|---|---|
+| 0단계 (12/14) | auth, content, wallet, settlement — 모듈 경계 확정 후 추가 |
+| 2차 (MSA) | 모듈을 서비스로 분리, event(티켓 예매) 추가 |
