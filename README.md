@@ -40,6 +40,6 @@
 ## 문서
 
 - [프로젝트 구조](docs/project-structure.md)
-- 요구사항: 작성 예정
-- ERD: 작성 예정
+- [요구사항과 정산 규칙](docs/requirements.md)
+- [ERD](docs/erd.md)
 - [ADR](docs/adr)
