@@ -42,4 +42,5 @@
 - [프로젝트 구조](docs/project-structure.md)
 - [요구사항과 정산 규칙](docs/requirements.md)
 - [ERD](docs/erd.md)
+- [모듈 경계](docs/modules.md)
 - [ADR](docs/adr)
