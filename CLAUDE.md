@@ -31,6 +31,7 @@
 - 브랜치 이름: `feat/...`, `fix/...`, `docs/...`, `chore/...`
 - 커밋 메시지: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, `refactor:`)
 - PR 본문: `.github/pull_request_template.md`의 4칸(문제 / 고른 방법 / 이유 / 결과)을 채운다.
+- 서명: 커밋에는 Claude 공동 작성자(`Co-Authored-By`) 줄을 넣지 않는다. PR 본문 끝에는 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`를 넣는다. squash 머지 메시지는 본문을 비워 공동 작성자 줄이 따라 들어가지 않게 한다.
 - 머지: **Squash and merge** 후 브랜치 삭제. 로컬은 `git switch main && git pull && git branch -D <브랜치>`로 정리한다.
 - 커밋 작성자는 이 저장소에만 개인 계정으로 설정돼 있다(`git config user.email`). `--global`은 건드리지 않는다.
 - 단계가 끝나면 태그를 찍는다(v0.1, v1.0 …).
@@ -44,7 +45,7 @@
 | `docs/erd.md` | 테이블 12개 ERD, 제약 조건, 설계 포인트 |
 | `docs/modules.md` | 모듈 4개의 책임·테이블·의존 방향, 패키지 규칙 |
 | `docs/api.md` | API 목록 초안 |
-| `docs/adr/` | 설계 결정 기록. 0001 원장 모델, 0002 멱등성. 한 번 쓴 ADR은 고치지 않고 새 ADR로 대체한다 |
+| `docs/adr/` | 설계 결정 기록. 0001 원장 모델, 0002 멱등성, 0003 에러 응답·페이징. 한 번 쓴 ADR은 고치지 않고 새 ADR로 대체한다 |
 
 로컬 전용 참고 자료는 `private/`에 있다(.gitignore로 제외, GitHub에 없음). 세션 맥락·상세 로드맵·실행 계획·개념 노트. 배경이나 다음 단계 상세가 필요할 때 읽는다. 먼저 `private/session-context.md`.
 
@@ -56,6 +57,7 @@
 - **계산에 쓴 기준값은 결과와 함께 남긴다**: 구매 시 가격, 월 정산의 적용 수수료율.
 - **금액**: `BigDecimal` 원 단위. 수수료는 월 정산에서 한 번만 계산(원 미만 버림), 작가 몫 = 순매출 − 수수료.
 - **모듈 경계**: auth / content / wallet / settlement. 한 트랜잭션으로 묶일 테이블은 같은 모듈. settlement는 wallet의 구매·환불 이벤트를 받아 `sales_record`에 쌓는다(1차 Spring 내부 이벤트 → 2차 Kafka).
+- **에러·페이징(ADR-0003)**: RFC 9457 Problem Details에 `code`(`{모듈}_{이유}`) 확장 필드. 남의 자원은 404. 1차는 오프셋 페이징, 5차에 측정 후 No-offset
 - **클라이언트 값은 믿지 않는다**: 신원은 JWT, 회차 가격은 서버(content), 충전 금액은 PG 승인 금액과 대조.
 
 ## 로드맵 (요약)
@@ -79,4 +81,4 @@
 다음: 1차 1주차(12/17~)
 - 공통 모듈(에러 응답, Money, Clock), 회원·JWT, 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
 - 모듈에 클래스가 생기면 `ArchitectureTest`의 `allowEmptyShould(true)`를 지운다
-- 정할 것: API 에러 응답 형식과 에러 코드 체계, 페이징 방식
+- 에러 응답·에러 코드·페이징은 ADR-0003대로 만든다 (Problem Details + `code`, 오프셋 페이징)
