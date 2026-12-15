@@ -20,6 +20,8 @@
 ## 기술 스택
 
 - Java 25, Spring Boot 4.2, Gradle 9.9 (Kotlin DSL, 멀티모듈, Wrapper 사용)
+- MySQL 9.7(LTS), Flyway, Redis 8. 로컬은 `docker compose up -d`(포트 13306, 16379)
+- 테스트: JUnit 5, ArchUnit, Testcontainers. **`./gradlew build`에 Docker가 필요하다**(통합 테스트가 MySQL 컨테이너를 띄움)
 - 패키지 루트: `io.github.cofreeman.settlement`
 - 저장소: https://github.com/cofreeman/creator-settlement (공개)
 
@@ -72,15 +74,9 @@
 
 ## 현재 위치와 다음 할 일 (2026-12-15 기준)
 
-완료: 개발 환경, CI, 저장소 공개·보호 규칙, PR #1(PR 템플릿), #2(요구사항·ERD·ADR-0001), #3(모듈 경계·이름 정리·sales_record)
+완료: 0단계 설계 (`v0.1`). PR #1~#3(템플릿, 요구사항·ERD·ADR-0001, 모듈 경계), #4(이 파일·API 목록·ADR-0002), #5(도메인 모듈 4개·ArchUnit), #6(Flyway V1·compose·Testcontainers)
 
-다음:
-1. 이 파일, `docs/api.md`, `docs/adr/0002-idempotency.md`를 `docs/handoff` 브랜치로 커밋하고 PR (README 문서 목록에 API 링크 추가)
-2. 0단계 남은 작업 (12/16)
-   - Gradle 모듈 추가: auth, content, wallet, settlement (각각 `api` / `internal` 패키지)
-   - ArchUnit 테스트: 다른 모듈의 `internal` 사용 금지, 순환 의존 금지
-   - Flyway V1 초기 스키마 (`docs/erd.md` 기준, 테이블 12개)
-   - docker-compose: MySQL, Redis
-   - Testcontainers 기본 통합 테스트
-   - 완료 후 `v0.1` 태그와 주간 회고
-3. 1차 1주차(12/17~): 공통 모듈(에러 응답, Money, Clock), 회원·JWT, 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
+다음: 1차 1주차(12/17~)
+- 공통 모듈(에러 응답, Money, Clock), 회원·JWT, 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
+- 모듈에 클래스가 생기면 `ArchitectureTest`의 `allowEmptyShould(true)`를 지운다
+- 정할 것: API 에러 응답 형식과 에러 코드 체계, 페이징 방식

@@ -18,7 +18,7 @@
 
 | 버전 | 단계 | 상태 |
 |---|---|---|
-| v0.1 | 설계 (요구사항, ERD, 모듈 경계) | 진행 중 |
+| v0.1 | 설계 (요구사항, ERD, 모듈 경계) | 완료 |
 | v1.0 | 모듈러 모놀리스 + AWS 배포 | 예정 |
 | v2.0 | MSA 분리 + 티켓 예매 | 예정 |
 | v3.0 | Kubernetes + 운영 기반 | 예정 |
@@ -28,13 +28,19 @@
 ## 기술 스택 (현재)
 
 - Java 25, Spring Boot 4.2, Gradle 9 (Kotlin DSL, 멀티모듈)
+- MySQL 9.7, Flyway, Redis
+- JUnit 5, ArchUnit, Testcontainers
 
 ## 실행
 
+Docker가 필요합니다. 테스트도 MySQL 컨테이너를 띄웁니다.
+
 ```bash
-./gradlew build
-./gradlew :app:bootRun
+./gradlew build                # 빌드 + 테스트 (Testcontainers)
+docker compose up -d           # 로컬 MySQL(13306), Redis(16379)
+./gradlew :app:bootRun         # 시작할 때 Flyway가 스키마를 만든다
 # http://localhost:8080/actuator/health
+docker compose down            # 데이터까지 지우려면 down -v
 ```
 
 ## 문서
