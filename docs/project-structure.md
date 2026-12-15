@@ -1,6 +1,6 @@
 # 프로젝트 구조
 
-- 기준: 1차 공통 모듈 (2026-12-15)
+- 기준: 1차 회원·JWT (2026-12-15)
 - 모듈이 추가되거나 구조가 바뀌면 이 문서를 함께 갱신한다.
 
 ## 파일별 한 줄 요약
@@ -21,6 +21,10 @@
 | `CreatorSettlementApplication.java` | 앱의 시작점 (`main` 메서드) |
 | `GlobalExceptionHandler.java` | 모든 에러를 Problem Details + `code`로 바꾸는 전역 예외 처리기 (ADR-0003) |
 | `ClockConfig.java` | 현재 시각을 주는 `Clock` 빈. 테스트에서 시각을 고정할 수 있게 한다 |
+| `SecurityConfig.java` | 인증 규칙. 공개 주소, JWT 검증, 401·403 응답 |
+| `Member`, `MemberRepository` | 회원 엔티티와 JPA 리포지토리 (auth) |
+| `AuthService`, `AuthController` | 가입·로그인·내 정보 (auth) |
+| `JwtConfig`, `JwtIssuer`, `JwtProperties` | JWT 발급·검증 키, 비밀번호 해싱 (auth) |
 | `ErrorCode`, `BusinessException` | 에러 코드 인터페이스와 업무 예외 (common) |
 | `Money` | 원 단위 금액 타입. 소수 거부, 원 미만 버림 (common) |
 | `PageQuery`, `PageResponse` | 오프셋 페이징 요청·응답 (common) |
@@ -32,6 +36,7 @@
 | `TestcontainersConfiguration.java` | 통합 테스트용 MySQL 컨테이너 설정 |
 | `SchemaMigrationTest.java` | Flyway 스키마가 적용되고 제약 조건이 동작하는지 확인하는 통합 테스트 |
 | `GlobalExceptionHandlerTest.java` | 에러 응답 모양(상태, `code`, `errors`, 500에서 내부 메시지 숨김)을 확인하는 테스트 |
+| `AuthApiTest.java` | 가입·로그인·JWT 인증을 MySQL과 보안 필터까지 포함해 확인하는 통합 테스트 |
 | `package-info.java` | 패키지에 대한 설명 |
 | `README.md` | 프로젝트 소개서 |
 | `docs/project-structure.md` | 프로젝트 구조 설명서 (이 문서) |
@@ -55,6 +60,8 @@
 | 테스트가 Docker 연결 오류로 실패 | Docker Desktop이 켜져 있는지 |
 | `bootRun`이 DB에 연결하지 못함 | `docker compose up -d`를 했는지, 13306 포트 |
 | 에러 응답 모양이 이상함 (`code` 없음, 내부 메시지 노출) | `GlobalExceptionHandler.java`, ADR-0003 |
+| API가 401로 막힘 | `SecurityConfig`의 공개 주소 목록, 요청의 `Authorization: Bearer` 헤더, 토큰 만료 |
+| 앱 시작 시 `Schema-validation` 오류 | 엔티티와 테이블이 다르다. 엔티티를 고치거나 새 마이그레이션을 추가한다 (`ddl-auto: validate`, ADR-0004) |
 | 새 에러 코드가 필요함 | 모듈의 `ErrorCode` enum에 추가하고 ADR-0003 목록을 갱신한다. 공개한 코드의 이름·뜻은 바꾸지 않는다 |
 
 ## 폴더와 파일
@@ -68,18 +75,20 @@ creator-settlement/
 ├── gradle/wrapper/              # Wrapper 프로그램과 사용할 Gradle 버전(9.9.3)
 ├── compose.yaml                 # 로컬 MySQL(13306)·Redis(16379)
 ├── app/                         # 실행되는 Spring Boot 애플리케이션
-│   ├── build.gradle.kts         # 웹(webmvc), 검증(validation), actuator, JDBC·Flyway·MySQL, 모듈 의존, 테스트(ArchUnit, Testcontainers)
+│   ├── build.gradle.kts         # 웹(webmvc), 검증(validation), Security(JWT 검증), actuator, JDBC·Flyway·MySQL, 모듈 의존, 테스트(ArchUnit, Testcontainers)
 │   └── src/
 │       ├── main/java/.../CreatorSettlementApplication.java   # 앱 시작점(main)
 │       ├── main/java/.../web/GlobalExceptionHandler.java     # 전역 예외 처리 (Problem Details + code)
 │       ├── main/java/.../config/ClockConfig.java             # Clock 빈 (UTC)
+│       ├── main/java/.../config/SecurityConfig.java          # 인증 규칙, JWT 검증
 │       ├── main/resources/application.yml                    # 앱 설정 (가상 스레드, DB 주소)
 │       ├── main/resources/db/migration/V1__init_schema.sql   # 초기 스키마 (테이블 12개)
 │       ├── test/java/.../CreatorSettlementApplicationTests.java
 │       ├── test/java/.../ArchitectureTest.java               # 모듈 경계 규칙 검사
 │       ├── test/java/.../TestcontainersConfiguration.java    # 테스트용 MySQL 컨테이너
 │       ├── test/java/.../SchemaMigrationTest.java            # 스키마·제약 조건 통합 테스트
-│       └── test/java/.../web/GlobalExceptionHandlerTest.java # 에러 응답 모양 테스트
+│       ├── test/java/.../web/GlobalExceptionHandlerTest.java # 에러 응답 모양 테스트
+│       └── test/java/.../auth/AuthApiTest.java               # 가입·로그인·JWT 통합 테스트
 ├── common/                      # 여러 모듈이 함께 쓰는 공통 코드 (Spring 의존 없는 순수 자바)
 │   ├── build.gradle.kts         # java-library 모듈, 외부 의존 없음
 │   └── src/main/java/.../common/
@@ -87,10 +96,10 @@ creator-settlement/
 │       ├── money/               # Money
 │       └── paging/              # PageQuery, PageResponse
 ├── auth/                        # 회원 가입, 로그인, JWT
-│   ├── build.gradle.kts         # java-library 모듈, common 의존
+│   ├── build.gradle.kts         # java-library 모듈. common, webmvc, validation, JPA, Security(JWT)
 │   └── src/main/java/.../auth/
 │       ├── api/                 # 다른 모듈이 써도 되는 것 (공개 인터페이스, DTO, 이벤트)
-│       └── internal/            # 모듈 안에서만 쓰는 것 (엔티티, 리포지토리, 서비스 구현)
+│       └── internal/            # 모듈 안에서만 쓰는 것: Member, AuthService, AuthController, JwtIssuer 등
 ├── content/                     # 작품·회차, 가격 (구조는 auth와 같음)
 ├── wallet/                      # 충전, 잔액, 구매, 환불, 열람 권한 (구조는 auth와 같음)
 ├── settlement/                  # 계약, 매출 기록, 일·월 정산 (구조는 auth와 같음)
