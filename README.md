@@ -43,4 +43,5 @@
 - [요구사항과 정산 규칙](docs/requirements.md)
 - [ERD](docs/erd.md)
 - [모듈 경계](docs/modules.md)
+- [API 목록 (초안)](docs/api.md)
 - [ADR](docs/adr)
