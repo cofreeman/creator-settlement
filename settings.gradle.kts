@@ -15,3 +15,9 @@ rootProject.name = "creator-settlement"
 
 include("common")
 include("app")
+
+// 도메인 모듈 (책임과 테이블은 docs/modules.md)
+include("auth")
+include("content")
+include("wallet")
+include("settlement")

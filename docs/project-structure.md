@@ -1,6 +1,6 @@
 # 프로젝트 구조
 
-- 기준: v0.1 설계 단계 (2026-12-11)
+- 기준: v0.1 설계 단계 (2026-12-15)
 - 모듈이 추가되거나 구조가 바뀌면 이 문서를 함께 갱신한다.
 
 ## 파일별 한 줄 요약
@@ -13,6 +13,7 @@
 | `build.gradle.kts` (루트) | 모든 모듈에 공통으로 적용하는 공통 빌드 지시서 |
 | `app/build.gradle.kts` | app 모듈만의 빌드 지시서 |
 | `common/build.gradle.kts` | common 모듈만의 빌드 지시서 |
+| `auth`·`content`·`wallet`·`settlement`의 `build.gradle.kts` | 도메인 모듈마다의 빌드 지시서 |
 | `gradle.properties` | Gradle 자체의 동작 옵션 (병렬 빌드, 캐시) |
 | `gradlew`, `gradlew.bat` | 정해진 버전의 Gradle을 불러오는 실행 스크립트 |
 | `gradle-wrapper.jar` | 실제로 Gradle을 내려받고 실행하는 프로그램 |
@@ -20,6 +21,7 @@
 | `CreatorSettlementApplication.java` | 앱의 시작점 (`main` 메서드) |
 | `application.yml` | 앱이 실행될 때 읽는 설정 |
 | `CreatorSettlementApplicationTests.java` | 앱이 정상적으로 뜨는지 확인하는 테스트 |
+| `ArchitectureTest.java` | 모듈 경계 규칙(남의 internal 사용 금지, 순환 금지)을 검사하는 테스트 |
 | `package-info.java` | 패키지에 대한 설명 |
 | `README.md` | 프로젝트 소개서 |
 | `docs/project-structure.md` | 프로젝트 구조 설명서 (이 문서) |
@@ -34,6 +36,8 @@
 |---|---|
 | 라이브러리가 안 받아지거나 클래스를 못 찾음 | 해당 모듈의 `build.gradle.kts` |
 | 새 모듈이 인식되지 않음 | `settings.gradle.kts` |
+| 다른 모듈의 클래스를 import하면 컴파일 에러 | 내 모듈의 `build.gradle.kts` (의존 선언 여부, `docs/modules.md` 의존 방향) |
+| `ArchitectureTest` 실패 | 다른 모듈의 `internal`을 쓰고 있지 않은지, 모듈 사이에 순환이 없는지 |
 | 빌드 결과물이나 IDE 설정이 Git에 올라감 | `.gitignore` |
 | Gradle 버전을 바꾸고 싶음 | `./gradlew wrapper --gradle-version <버전>` |
 | 앱 설정(포트, DB 주소 등)을 바꾸고 싶음 | `app/src/main/resources/application.yml` |
@@ -48,13 +52,22 @@ creator-settlement/
 ├── gradlew, gradlew.bat         # Gradle Wrapper 실행 스크립트 (맥·리눅스 / 윈도우)
 ├── gradle/wrapper/              # Wrapper 프로그램과 사용할 Gradle 버전(9.9.3)
 ├── app/                         # 실행되는 Spring Boot 애플리케이션
-│   ├── build.gradle.kts         # 웹(webmvc), actuator, common 모듈 의존
+│   ├── build.gradle.kts         # 웹(webmvc), actuator, common·도메인 모듈 4개, ArchUnit(테스트) 의존
 │   └── src/
 │       ├── main/java/.../CreatorSettlementApplication.java   # 앱 시작점(main)
 │       ├── main/resources/application.yml                    # 앱 설정 (가상 스레드 등)
-│       └── test/java/.../CreatorSettlementApplicationTests.java
+│       ├── test/java/.../CreatorSettlementApplicationTests.java
+│       └── test/java/.../ArchitectureTest.java               # 모듈 경계 규칙 검사
 ├── common/                      # 여러 모듈이 함께 쓰는 공통 코드
 │   └── build.gradle.kts         # java-library 모듈
+├── auth/                        # 회원 가입, 로그인, JWT
+│   ├── build.gradle.kts         # java-library 모듈, common 의존
+│   └── src/main/java/.../auth/
+│       ├── api/                 # 다른 모듈이 써도 되는 것 (공개 인터페이스, DTO, 이벤트)
+│       └── internal/            # 모듈 안에서만 쓰는 것 (엔티티, 리포지토리, 서비스 구현)
+├── content/                     # 작품·회차, 가격 (구조는 auth와 같음)
+├── wallet/                      # 충전, 잔액, 구매, 환불, 열람 권한 (구조는 auth와 같음)
+├── settlement/                  # 계약, 매출 기록, 일·월 정산 (구조는 auth와 같음)
 ├── docs/                        # 설계 문서, ADR(결정 기록)
 ├── README.md
 ├── .gitignore                   # 빌드 결과, IDE 설정, 비밀값 제외
@@ -65,10 +78,14 @@ creator-settlement/
 ## 모듈과 의존 방향
 
 ```
+app ──▶ auth, content, wallet, settlement ──▶ common
 app ──▶ common
 ```
 
-- `app`은 `common`을 사용한다 (`implementation(project(":common"))`).
+- `app`은 모든 모듈을 사용한다. 실행 jar 하나에 모두 들어간다.
+- 도메인 모듈 4개는 지금 `common`만 의존한다. 모듈 사이 의존(wallet → content 등)은 그 코드가 실제로 생길 때 `docs/modules.md`의 의존 방향대로 추가한다.
+- 모듈 안은 `api`(공개)와 `internal`(내부) 패키지로 나눈다. 남의 `internal` 사용은 Gradle이 못 막으므로 `ArchitectureTest`가 검사한다.
+- settlement 모듈의 패키지는 `io.github.cofreeman.settlement.settlement`다. 루트 패키지와 이름이 겹치지만 문서·2차 서비스 이름과 맞추려고 그대로 둔다.
 - `common`은 `app`을 모른다. `common`에서 `app`의 클래스를 import하면 컴파일 에러가 난다.
 - 두 모듈이 서로를 의존하게 설정하면 Gradle이 순환 의존(Circular dependency)으로 빌드를 거부한다.
 - `common`이 `app`의 기능을 써야 할 때는 `common`에 인터페이스를 두고 `app`에서 구현한다(의존성 역전). 실행 시 Spring이 구현체 빈을 주입한다.
@@ -79,8 +96,8 @@ app ──▶ common
 ### 빌드 (`./gradlew build`)
 
 1. `gradlew`가 `gradle-wrapper.properties`에 적힌 Gradle 9.9.3을 준비한다(없으면 내려받음).
-2. Gradle이 `common`을 먼저 컴파일해 jar로 만든다.
-3. `app`을 컴파일하고, Spring Boot 플러그인이 `common` jar를 포함한 실행 jar를 만든다.
+2. Gradle이 `common`을 먼저 컴파일하고, 이어서 도메인 모듈 4개를 각각 jar로 만든다.
+3. `app`을 컴파일하고, Spring Boot 플러그인이 모듈 jar를 모두 포함한 실행 jar를 만든다.
 4. 결과물: `app/build/libs/app-0.1.0-SNAPSHOT.jar` 하나
 
 ### 실행 (`java -jar app-0.1.0-SNAPSHOT.jar`)
@@ -102,5 +119,4 @@ app ──▶ common
 
 | 시점 | 모듈 |
 |---|---|
-| 0단계 (12/14) | auth, content, wallet, settlement — 모듈 경계 확정 후 추가 |
 | 2차 (MSA) | 모듈을 서비스로 분리, event(티켓 예매) 추가 |
