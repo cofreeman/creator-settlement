@@ -4,6 +4,12 @@ spring:
   threads:
     virtual:
       enabled: true
+  # 로컬 개발: docker compose up -d 로 띄운 MySQL (compose.yaml)
+  # 운영 값은 환경 변수로 넣는다. 기본값은 로컬 compose 전용이다
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:13306/creator_settlement}
+    username: ${DB_USERNAME:settlement}
+    password: ${DB_PASSWORD:settlement}
 
 management:
   endpoints:

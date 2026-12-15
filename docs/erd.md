@@ -166,6 +166,18 @@ erDiagram
 - 이벤트에 작가·작품·회차 ID와 금액을 담아 보내서 settlement가 content도 몰라도 된다.
 - ERD의 점선(PURCHASE → SALES_RECORD)은 외래키가 아니라 이벤트로 전달된다는 뜻이다. 자세한 내용은 [모듈 경계](modules.md)
 
+### 외래키는 같은 모듈 안에서만 건다
+- 위 ERD의 FK 표시는 관계를 나타낸 것이다. 실제 스키마(Flyway V1)에서 외래키 제약은 **같은 모듈의 테이블끼리만** 건다.
+  - 건다: episode → series, cash_ledger → wallet·cash_charge·purchase, owned_episode → purchase
+  - 안 건다: 다른 모듈을 가리키는 컬럼(`member_id`, `author_id`, `episode_id` 등). ID만 저장하고 조회용 인덱스를 둔다.
+- 이유: 2차에서 모듈마다 DB를 나누면 모듈을 넘는 외래키는 걸 수 없다. 처음부터 걸지 않아야 2차 분리 때 스키마를 고치지 않는다. 대신 존재 확인은 애플리케이션(해당 모듈의 API)이 한다.
+- `SchemaMigrationTest`가 이 규칙을 검사한다.
+
+### 컬럼 타입
+- 금액: `DECIMAL(15, 0)` (원 단위 정수). 수수료율: `DECIMAL(5, 4)` (30% = 0.3000). 시각: `DATETIME(6)`
+- 상태·유형 값: `VARCHAR(20)`. MySQL `ENUM`은 값을 추가할 때 테이블을 바꿔야 해서 쓰지 않는다.
+- 음수가 되면 안 되는 값(잔액, 가격, 충전 금액, 수수료율 범위)은 `CHECK` 제약으로 막는다.
+
 ### 계산에 쓴 기준값은 결과와 함께 남긴다
 - 구매에 구매 시 가격(`purchase.price`), 월 정산에 적용 수수료율(`monthly_settlement.commission_rate`)을 저장한다.
 - 회차 가격이나 계약이 바뀌어도 과거 구매와 정산은 그대로 재현된다.

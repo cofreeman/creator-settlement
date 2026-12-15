@@ -11,7 +11,17 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
+    // DB: 스키마는 Flyway가 만든다 (src/main/resources/db/migration)
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation("org.flywaydb:flyway-mysql")
+    runtimeOnly("com.mysql:mysql-connector-j")
+
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    // 테스트용 MySQL을 Docker로 띄운다 (TestcontainersConfiguration)
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-mysql")
     // 모듈 경계 검사 (ArchitectureTest). Spring Boot BOM에 없어서 버전을 직접 적는다
     testImplementation("com.tngtech.archunit:archunit-junit5:1.4.1")
 }
