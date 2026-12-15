@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -26,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 에러 응답이 ADR-0003의 모양(Problem Details + code)으로 나가는지 확인한다.
- * 실제 기능 컨트롤러가 아직 없어서 테스트용 컨트롤러로 예외를 던진다.
+ * 실제 기능 컨트롤러 대신 테스트용 컨트롤러만 불러와 예외를 던진다.
+ * 인증은 이 테스트의 관심사가 아니므로 보안 필터를 끈다(401·403 응답은 AuthApiTest가 확인한다).
  */
-@WebMvcTest
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import(GlobalExceptionHandlerTest.TestController.class)
 class GlobalExceptionHandlerTest {
 

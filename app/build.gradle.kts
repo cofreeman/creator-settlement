@@ -12,6 +12,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     // 요청 값 검증(@Valid). 실패하면 GlobalExceptionHandler가 400 COMMON_INVALID_REQUEST로 응답한다
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    // 인증: 요청의 JWT를 검증한다 (SecurityConfig). 발급은 auth 모듈
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 
     // DB: 스키마는 Flyway가 만든다 (src/main/resources/db/migration)
     implementation("org.springframework.boot:spring-boot-starter-jdbc")

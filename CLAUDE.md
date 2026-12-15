@@ -21,6 +21,7 @@
 
 - Java 25, Spring Boot 4.2, Gradle 9.9 (Kotlin DSL, 멀티모듈, Wrapper 사용)
 - MySQL 9.7(LTS), Flyway, Redis 8. 로컬은 `docker compose up -d`(포트 13306, 16379)
+- 데이터 접근: JPA(Hibernate) + Spring Data JPA (ADR-0004). 인증: Spring Security + JWT(HS256, 리소스 서버로 검증)
 - 테스트: JUnit 5, ArchUnit, Testcontainers. **`./gradlew build`에 Docker가 필요하다**(통합 테스트가 MySQL 컨테이너를 띄움)
 - 패키지 루트: `io.github.cofreeman.settlement`
 - 저장소: https://github.com/cofreeman/creator-settlement (공개)
@@ -45,7 +46,7 @@
 | `docs/erd.md` | 테이블 12개 ERD, 제약 조건, 설계 포인트 |
 | `docs/modules.md` | 모듈 4개의 책임·테이블·의존 방향, 패키지 규칙 |
 | `docs/api.md` | API 목록 초안 |
-| `docs/adr/` | 설계 결정 기록. 0001 원장 모델, 0002 멱등성, 0003 에러 응답·페이징. 한 번 쓴 ADR은 고치지 않고 새 ADR로 대체한다 |
+| `docs/adr/` | 설계 결정 기록. 0001 원장 모델, 0002 멱등성, 0003 에러 응답·페이징, 0004 JPA. 한 번 쓴 ADR은 고치지 않고 새 ADR로 대체한다 |
 
 로컬 전용 참고 자료는 `private/`에 있다(.gitignore로 제외, GitHub에 없음). 세션 맥락·상세 로드맵·실행 계획·개념 노트. 배경이나 다음 단계 상세가 필요할 때 읽는다. 먼저 `private/session-context.md`.
 
@@ -58,6 +59,7 @@
 - **금액**: `BigDecimal` 원 단위. 수수료는 월 정산에서 한 번만 계산(원 미만 버림), 작가 몫 = 순매출 − 수수료.
 - **모듈 경계**: auth / content / wallet / settlement. 한 트랜잭션으로 묶일 테이블은 같은 모듈. settlement는 wallet의 구매·환불 이벤트를 받아 `sales_record`에 쌓는다(1차 Spring 내부 이벤트 → 2차 Kafka).
 - **에러·페이징(ADR-0003)**: RFC 9457 Problem Details에 `code`(`{모듈}_{이유}`) 확장 필드. 남의 자원은 404. 1차는 오프셋 페이징, 5차에 측정 후 No-offset
+- **JPA(ADR-0004)**: 다른 모듈 엔티티와 연관관계를 맺지 않고 ID만 든다. `ddl-auto: validate`(스키마는 Flyway), `open-in-view: false`. BaseEntity 없이 시각은 `Clock`에서 받아 엔티티 생성 시 넣는다
 - **클라이언트 값은 믿지 않는다**: 신원은 JWT, 회차 가격은 서버(content), 충전 금액은 PG 승인 금액과 대조.
 
 ## 로드맵 (요약)
@@ -79,7 +81,9 @@
 완료: 0단계 설계 (`v0.1`). PR #1~#3(템플릿, 요구사항·ERD·ADR-0001, 모듈 경계), #4(이 파일·API 목록·ADR-0002), #5(도메인 모듈 4개·ArchUnit), #6(Flyway V1·compose·Testcontainers), #7(ADR-0003)
 
 1차 1주차 진행 중
-- 완료: 공통 모듈. common에 `ErrorCode`·`BusinessException`·`Money`·`PageQuery`·`PageResponse`(순수 자바), app에 `GlobalExceptionHandler`·`ClockConfig`
-- 다음: 회원·JWT(데이터 접근 기술 JPA vs Spring Data JDBC를 정해 ADR-0004로 남기고 BaseEntity도 이때), 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
-- 도메인 모듈에 클래스가 생기면 `ArchitectureTest` internal 규칙의 `allowEmptyShould(true)`를 지운다(순환 규칙은 지움)
+- 완료: 공통 모듈(#8). common에 `ErrorCode`·`BusinessException`·`Money`·`PageQuery`·`PageResponse`(순수 자바), app에 `GlobalExceptionHandler`·`ClockConfig`
+- 완료: 회원·JWT. ADR-0004(JPA), auth 모듈(가입·로그인·내 정보, JWT 발급), app `SecurityConfig`(JWT 검증, 401·403도 Problem Details)
+- 다음: 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
+- 모듈에 클래스가 생기면 `ArchitectureTest`에서 그 모듈 규칙을 `internalOnlyUsedByItsModule(모듈, false)`로 바꾼다(auth는 바꿈)
+- 보호 API를 만들면 `SecurityConfig`의 공개 주소 목록을 확인한다(기본은 모두 인증 필요). 회원 ID는 `@AuthenticationPrincipal Jwt`의 `sub`
 - 새 에러는 모듈별 `ErrorCode` enum으로 만들고 `BusinessException`으로 던진다. 현재 시각은 주입받은 `Clock`에서 얻는다
