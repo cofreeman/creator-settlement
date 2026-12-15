@@ -76,9 +76,10 @@
 
 ## 현재 위치와 다음 할 일 (2026-12-15 기준)
 
-완료: 0단계 설계 (`v0.1`). PR #1~#3(템플릿, 요구사항·ERD·ADR-0001, 모듈 경계), #4(이 파일·API 목록·ADR-0002), #5(도메인 모듈 4개·ArchUnit), #6(Flyway V1·compose·Testcontainers)
+완료: 0단계 설계 (`v0.1`). PR #1~#3(템플릿, 요구사항·ERD·ADR-0001, 모듈 경계), #4(이 파일·API 목록·ADR-0002), #5(도메인 모듈 4개·ArchUnit), #6(Flyway V1·compose·Testcontainers), #7(ADR-0003)
 
-다음: 1차 1주차(12/17~)
-- 공통 모듈(에러 응답, Money, Clock), 회원·JWT, 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
-- 모듈에 클래스가 생기면 `ArchitectureTest`의 `allowEmptyShould(true)`를 지운다
-- 에러 응답·에러 코드·페이징은 ADR-0003대로 만든다 (Problem Details + `code`, 오프셋 페이징)
+1차 1주차 진행 중
+- 완료: 공통 모듈. common에 `ErrorCode`·`BusinessException`·`Money`·`PageQuery`·`PageResponse`(순수 자바), app에 `GlobalExceptionHandler`·`ClockConfig`
+- 다음: 회원·JWT(데이터 접근 기술 JPA vs Spring Data JDBC를 정해 ADR-0004로 남기고 BaseEntity도 이때), 작품·회차 조회, 캐시 충전(PG 테스트 모드, 멱등키, 보상)
+- 도메인 모듈에 클래스가 생기면 `ArchitectureTest` internal 규칙의 `allowEmptyShould(true)`를 지운다(순환 규칙은 지움)
+- 새 에러는 모듈별 `ErrorCode` enum으로 만들고 `BusinessException`으로 던진다. 현재 시각은 주입받은 `Clock`에서 얻는다
