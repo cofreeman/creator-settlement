@@ -25,3 +25,6 @@ application-secret.yml
 # 로그
 *.log
 logs/
+
+# 로컬 전용 참고 자료 (개인 계획·세션 맥락, 공개 저장소에 올리지 않음)
+private/

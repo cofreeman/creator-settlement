@@ -44,6 +44,8 @@
 | `docs/api.md` | API 목록 초안 |
 | `docs/adr/` | 설계 결정 기록. 0001 원장 모델, 0002 멱등성. 한 번 쓴 ADR은 고치지 않고 새 ADR로 대체한다 |
 
+로컬 전용 참고 자료는 `private/`에 있다(.gitignore로 제외, GitHub에 없음). 세션 맥락·상세 로드맵·실행 계획·개념 노트. 배경이나 다음 단계 상세가 필요할 때 읽는다. 먼저 `private/session-context.md`.
+
 ## 핵심 설계 결정 요약
 
 - **원장 모델(ADR-0001)**: 캐시 잔액은 `cash_ledger`(추가만 하는 불변 기록) + `wallet.balance`(조회용)를 한 트랜잭션에서 갱신한다.
